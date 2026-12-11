@@ -1,0 +1,65 @@
+{
+  "name": "sqlforge-orm",
+  "version": "1.0.0",
+  "description": "Zero-boilerplate SQL-first TypeScript ORM & code generator for MySQL and SQLite — generates typed queries, row/insert interfaces, relation loaders, auto-migrations, and seeding from plain .sql files.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "sqlforge": "dist/cli.js",
+    "sqlforge-orm": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.ts",
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
+    "postinstall": "node -e \"if(require('fs').existsSync('dist/postinstall.js'))require('./dist/postinstall.js')\""
+  },
+  "keywords": [
+    "orm",
+    "sql",
+    "typescript",
+    "codegen",
+    "mysql",
+    "mysql2",
+    "sqlite",
+    "better-sqlite3",
+    "sql-first",
+    "type-safe"
+  ],
+  "author": {
+    "name": "Tarek",
+    "email": "tarek.mahmod13579@gmail.com",
+    "url": "https://my-web-88e69.web.app"
+  },
+  "homepage": "https://my-web-88e69.web.app",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "peerDependencies": {
+    "better-sqlite3": ">=9.0.0",
+    "dotenv": ">=16.0.0",
+    "mysql2": ">=3.0.0"
+  },
+  "peerDependenciesMeta": {
+    "better-sqlite3": {
+      "optional": true
+    },
+    "dotenv": {
+      "optional": true
+    },
+    "mysql2": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}
