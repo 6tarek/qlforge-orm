@@ -40,12 +40,17 @@ export const otpCode = (digits = 6): string => {
 };
 `;
 
-export const DEFAULT_CONN_TS = `import { createPool, type Pool, type PoolConnection } from 'mysql2/promise';
-// لو هتستخدم SQLite فك الكومنت عن السطر الجاي:
-// import Database from 'better-sqlite3';
+export const DEFAULT_CONN_TS = `import * as fs from 'fs';
+import * as path from 'path';
+import { createRequire } from 'module';
+import type { Pool, PoolConnection } from 'mysql2/promise';
+
+const req = typeof require === 'function'
+  ? require
+  : createRequire(path.resolve(process.cwd(), 'package.json'));
 
 try {
-  require('dotenv').config();
+  req('dotenv').config();
 } catch {}
 
 export interface SqliteDb {
@@ -57,18 +62,82 @@ export interface SqliteDb {
 
 export type Executor = Pool | PoolConnection | SqliteDb;
 
-export const conn: Executor = createPool({
-  host: process.env.DB_HOST ?? 'localhost',
-  port: Number(process.env.DB_PORT ?? 3306),
-  user: process.env.DB_USER ?? 'root',
-  password: process.env.DB_PASSWORD ?? '',
-  database: process.env.DB_NAME ?? 'market',
-  waitForConnections: true,
-  connectionLimit: 10,
-});
+interface DbConfig {
+  client?: 'mysql' | 'sqlite' | string;
+  host?: string;
+  port?: number | string;
+  user?: string;
+  password?: string;
+  database?: string;
+  filename?: string;
+}
 
-// لو هتستخدم SQLite بدل MySQL:
-// export const conn: Executor = new Database('./database/database.sqlite');
+function resolveEnv(val?: string | number): string | undefined {
+  if (val === undefined || val === null) return undefined;
+  const s = String(val);
+  if (s.startsWith('$') && s.length > 1) {
+    return process.env[s.slice(1)];
+  }
+  return s;
+}
+
+function loadRawConfig(): { envFile?: string; db?: DbConfig } {
+  const configPath =
+    typeof __dirname !== 'undefined'
+      ? path.join(__dirname, 'config.json')
+      : path.resolve(process.cwd(), 'database', 'config.json');
+  if (!fs.existsSync(configPath)) return {};
+  try {
+    return JSON.parse(fs.readFileSync(configPath, 'utf8')) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function loadDriver(pkg: string): any {
+  try {
+    return req(pkg);
+  } catch (err: any) {
+    if (err?.code === 'MODULE_NOT_FOUND' || err?.code === 'ERR_MODULE_NOT_FOUND') {
+      throw new Error(\`حزمة "\${pkg}" مش متثبتة. شغّل: npm install \${pkg}\`);
+    }
+    throw err;
+  }
+}
+
+const rawCfg = loadRawConfig();
+try {
+  const envPath = rawCfg.envFile
+    ? path.isAbsolute(rawCfg.envFile)
+      ? rawCfg.envFile
+      : path.resolve(process.cwd(), rawCfg.envFile)
+    : undefined;
+  req('dotenv').config(envPath ? { path: envPath } : undefined);
+} catch {}
+
+const db = rawCfg.db ?? {};
+const client = resolveEnv(db.client) ?? process.env.DB_CLIENT ?? 'mysql';
+
+export const conn: Executor =
+  client === 'sqlite'
+    ? (() => {
+        const Database = loadDriver('better-sqlite3');
+        return new Database(
+          resolveEnv(db.filename) ?? process.env.DB_FILENAME ?? './database/database.sqlite',
+        );
+      })()
+    : (() => {
+        const { createPool } = loadDriver('mysql2/promise');
+        return createPool({
+          host: resolveEnv(db.host) ?? process.env.DB_HOST ?? 'localhost',
+          port: Number(resolveEnv(db.port) ?? process.env.DB_PORT ?? 3306),
+          user: resolveEnv(db.user) ?? process.env.DB_USER ?? 'root',
+          password: resolveEnv(db.password) ?? process.env.DB_PASSWORD ?? '',
+          database: resolveEnv(db.database) ?? process.env.DB_NAME ?? 'market',
+          waitForConnections: true,
+          connectionLimit: 10,
+        });
+      })();
 `;
 
 export const HELPERS_TS = [

@@ -40,6 +40,7 @@ async function main(): Promise<void> {
 }
 
 main().catch((e) => {
-  console.error(e);
+  if (process.env.DEBUG) console.error(e);
+  else console.error(`❌ ${(e as Error)?.message ?? e}`);
   process.exit(1);
 });

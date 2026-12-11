@@ -37,7 +37,17 @@ export function loadUserConn(ctx: OrmContext, reload = false): any {
   ensureConnFile(ctx);
   const resolved = require.resolve(ctx.connFile);
   if (reload) delete require.cache[resolved];
-  const mod = require(resolved);
+  let mod: any;
+  try {
+    mod = require(resolved);
+  } catch (err: any) {
+    if (err?.code === 'MODULE_NOT_FOUND' || err?.code === 'ERR_MODULE_NOT_FOUND') {
+      const m = String(err.message).match(/Cannot find (?:module|package) '([^']+)'/);
+      const pkg = m?.[1] ?? 'database driver';
+      throw new Error(`حزمة "${pkg}" مش متثبتة. شغّل: npm install ${pkg}`);
+    }
+    throw err;
+  }
   const dbConn = mod.conn ?? mod.default ?? mod.pool ?? mod.db;
   if (!dbConn) {
     throw new Error('ملف database/conn.ts لازم يعمل export لـ conn');

@@ -20,19 +20,37 @@ export const DEFAULT_CONFIG: OrmConfig = {
   cleanOrphans: true,
   watchDebounceMs: 200,
   sqliteForeignKeys: true,
+  envFile: '.env',
+  db: {
+    client: 'mysql',
+    host: 'localhost',
+    port: 3306,
+    user: 'root',
+    password: '',
+    database: 'market',
+    filename: './database/database.sqlite',
+  },
 };
 
 export function loadConfig(configFile: string): OrmConfig {
+  const exists = fs.existsSync(configFile);
+  const raw = exists ? (JSON.parse(fs.readFileSync(configFile, 'utf8')) as Partial<OrmConfig>) : {};
+  const envFile = raw.envFile ?? DEFAULT_CONFIG.envFile;
   try {
-    require('dotenv').config();
+    if (envFile) {
+      const envPath = path.isAbsolute(envFile) ? envFile : path.resolve(process.cwd(), envFile);
+      require('dotenv').config({ path: envPath });
+    } else {
+      require('dotenv').config();
+    }
   } catch {}
-  if (!fs.existsSync(configFile)) return { ...DEFAULT_CONFIG };
-  const raw = JSON.parse(fs.readFileSync(configFile, 'utf8')) as Partial<OrmConfig>;
+  if (!exists) return { ...DEFAULT_CONFIG };
   return {
     ...DEFAULT_CONFIG,
     ...raw,
     queryDirs: Array.isArray(raw.queryDirs) && raw.queryDirs.length ? raw.queryDirs : DEFAULT_CONFIG.queryDirs,
     ignoreModules: Array.isArray(raw.ignoreModules) ? raw.ignoreModules : DEFAULT_CONFIG.ignoreModules,
+    db: raw.db ? { ...DEFAULT_CONFIG.db, ...raw.db } : DEFAULT_CONFIG.db,
   };
 }
 

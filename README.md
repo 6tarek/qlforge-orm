@@ -4,6 +4,14 @@ Zero-boilerplate, **SQL-first TypeScript ORM & code generator** for **MySQL** (`
 
 Write plain `.sql` files for your tables, queries, and seeds — `sqlforge-orm` generates fully typed TypeScript interfaces, query functions, relation loaders (`belongsTo`, `hasMany`, `many-to-many`), auto-creates missing databases/tables, and runs seed scripts.
 
+## What's New
+
+- **Auto-generated `database/config.json`**: Automatically created with default settings on `npm install` (`postinstall`) and on first `sqlforge` run.
+- **Connection settings in `config.json`**: Configure MySQL or SQLite directly via `db` in `database/config.json` (no need to manually edit `conn.ts`).
+- **Environment variable references (`$VAR`)**: Prefix any `db` value in `config.json` with `$` (e.g. `"$DB_HOST"`, `"$DB_PASSWORD"`) to read it from `.env` or `process.env`.
+- **Custom `.env` file path (`envFile`)**: Specify `"envFile": ".env.local"` in `config.json` to load environment variables from a custom path.
+- **Friendly driver error messages**: Clear, actionable messages when `mysql2` or `better-sqlite3` is not installed.
+
 ## Features
 
 - **SQL-first**: Keep full control over your SQL in `table.sql`, `querys/*.sql` (or `queries/*.sql`), and `seed.sql`.
@@ -101,7 +109,17 @@ Create `database/config.json` (or inside your custom `--dir`) to customize paths
   "relations": true,
   "cleanOrphans": true,
   "watchDebounceMs": 200,
-  "sqliteForeignKeys": true
+  "sqliteForeignKeys": true,
+  "envFile": ".env",
+  "db": {
+    "client": "mysql",
+    "host": "$DB_HOST",
+    "port": "$DB_PORT",
+    "user": "$DB_USER",
+    "password": "$DB_PASSWORD",
+    "database": "$DB_NAME",
+    "filename": "./database/database.sqlite"
+  }
 }
 ```
 
@@ -124,6 +142,8 @@ Create `database/config.json` (or inside your custom `--dir`) to customize paths
 | `cleanOrphans` | `boolean` | `true` | Delete stale `.ts` files in `generatePath` when a module is removed. |
 | `watchDebounceMs` | `number` | `200` | Debounce delay in milliseconds for `--watch` mode. |
 | `sqliteForeignKeys` | `boolean` | `true` | Execute `PRAGMA foreign_keys = ON` when connected to SQLite. |
+| `envFile` | `string` | `".env"` | Path to the `.env` file to load (relative to project root or absolute). |
+| `db` | `object` | `{ client: "mysql", ... }` | Database connection settings read by `conn.ts` (`client`: `"mysql"` or `"sqlite"`, plus `host`, `port`, `user`, `password`, `database`, or `filename` for SQLite). Values starting with `$` (e.g. `"$DB_HOST"`) are resolved from `process.env`. |
 
 ## Built-in `@gen` Script Functions
 

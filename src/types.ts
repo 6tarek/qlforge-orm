@@ -50,6 +50,23 @@ export interface Query {
   gens: Map<string, string>;
 }
 
+export interface DbConnectionConfig {
+  /** Database driver: `'mysql'` or `'sqlite'`. */
+  client?: 'mysql' | 'sqlite';
+  /** MySQL host. */
+  host?: string;
+  /** MySQL port (number or `"$ENV_VAR"`). */
+  port?: number | string;
+  /** MySQL user. */
+  user?: string;
+  /** MySQL password. */
+  password?: string;
+  /** MySQL database name. */
+  database?: string;
+  /** SQLite database file path. */
+  filename?: string;
+}
+
 export interface OrmConfig {
   /** Output directory for generated TypeScript files (relative to `dbDir` or absolute). */
   generatePath: string;
@@ -81,6 +98,10 @@ export interface OrmConfig {
   watchDebounceMs: number;
   /** Enable `PRAGMA foreign_keys = ON` when using SQLite. */
   sqliteForeignKeys: boolean;
+  /** Database connection settings (used by `database/conn.ts`). */
+  db?: DbConnectionConfig;
+  /** Optional path to a `.env` file (defaults to `.env`). */
+  envFile?: string;
 }
 
 export interface OrmOptions {
